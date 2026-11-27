@@ -1,0 +1,729 @@
+\documentclass[11pt]{article}
+
+% ===== Codificación e idioma =====
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-nodecimaldot,es-tabla,es-noindentfirst]{babel}
+
+% ===== Geometría y tipografía =====
+\usepackage[a4paper,margin=2.5cm,headheight=1.4cm]{geometry}
+\usepackage{microtype}
+\usepackage{lmodern}
+\linespread{1.08}
+
+% ===== Gráficos, tablas y colores =====
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=*,topsep=2pt}
+\usepackage{csquotes}
+\usepackage{siunitx}
+\sisetup{group-separator={\,},output-decimal-marker={.}}
+
+% ===== Enlaces =====
+\usepackage[hidelinks,colorlinks=true,urlcolor=blue!55!black,linkcolor=black,citecolor=black]{hyperref}
+
+% ===== Encabezados y pies =====
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\raisebox{-0.3\height}{\includegraphics[height=1cm]{assets/escudo_unam.png}}\hspace{0.3cm}\raisebox{-0.3\height}{\includegraphics[height=1cm]{assets/escudo_fi.png}}}
+\fancyhead[R]{\small Trabajo final -- Heally}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ===== Títulos de sección =====
+\usepackage{titlesec}
+\titleformat{\section}{\Large\bfseries}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection.}{0.5em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection.}{0.4em}{}
+
+\begin{document}
+
+% ============================================================
+% PORTADA
+% ============================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{center}
+\vspace*{1cm}
+\begin{minipage}{0.3\textwidth}
+\includegraphics[height=3cm]{assets/escudo_unam.png}
+\end{minipage}
+\hfill
+\begin{minipage}{0.3\textwidth}
+\raggedleft
+\includegraphics[height=3cm]{assets/escudo_fi.png}
+\end{minipage}
+
+\vspace{1.4cm}
+\textbf{\Large Universidad Nacional Autónoma de México}\\[0.2cm]
+Facultad de Ingeniería
+
+\vspace{1.5cm}
+\begin{tabular}{rl}
+\textbf{Asignatura:} & Cómputo Móvil \\
+\textbf{Profesor:} & Ing. Marduk Pérez de Lara Domínguez \\
+\textbf{Grupo:} & 03 \\
+\textbf{Semestre:} & 2027-1 \\
+\textbf{Equipo:} & 4 \\
+\end{tabular}
+
+\vspace{1.8cm}
+\textbf{\Large Trabajo final}\\[0.4cm]
+{\large Heally: prevención y detección oportuna de\\ diabetes tipo 2 e hipertensión arterial}\\[0.2cm]
+\textit{Análisis técnico de la aplicación móvil}
+
+\vspace{1.8cm}
+\textbf{Integrantes}\\[0.3cm]
+Duque Malpica Victor Javier\\
+López Estrada Carlos\\
+Rodríguez García Brandon Donovan\\
+Varela Jiménez Diego
+
+\vfill
+\textbf{Fecha de entrega:} viernes 27 de noviembre de 2026\\[0.3cm]
+\textbf{Calificación:} \underline{\hspace{3cm}}
+\end{center}
+\end{titlepage}
+
+% ============================================================
+% ÍNDICE
+% ============================================================
+\tableofcontents
+\newpage
+
+% ============================================================
+% 1. INTRODUCCIÓN
+% ============================================================
+\section{Introducción}
+
+Este documento es la continuación del \textit{Reporte de investigación: definición del problema y alcance} que presentamos en el segundo parcial. Mientras que aquel trabajo definió a qué problema de salud se enfrenta Heally, para quién está pensada y qué funcionalidades entrará en su primera versión, este trabajo final concentra el \textbf{análisis técnico} de la aplicación: sus requerimientos funcionales y no funcionales, la arquitectura, el flujo de datos, los servicios que consume, su estrategia de seguridad y privacidad, su uso de inteligencia artificial, y la estimación de tiempos y costos para construirla.
+
+Heally es una aplicación móvil de salud preventiva orientada a adultos mexicanos. Su propósito es ayudar a una persona a conocer y vigilar su riesgo de desarrollar diabetes tipo 2 e hipertensión arterial \textbf{antes de que aparezcan los síntomas}, apoyándose en instrumentos validados (FINDRISC) y en normas oficiales mexicanas (NOM-015, NOM-030, NOM-004). La aplicación \textbf{orienta, no diagnostica}: todas las decisiones clínicas siguen correspondiendo al personal de salud.
+
+La propuesta inicial, enviada al profesor el 18 de octubre de 2026, se centraba únicamente en la hipertensión arterial; durante la investigación del segundo parcial ampliamos el alcance a diabetes tipo 2 porque ambas enfermedades comparten factores de riesgo, están detrás de las dos primeras causas de muerte en México (INEGI, 2025) y permiten vigilarse con los mismos dispositivos y con reglas publicadas por la Secretaría de Salud.
+
+El documento se organiza en seis bloques, siguiendo la estructura solicitada para el trabajo final: definición y alcance (§2), diseño e interacción (§3), datos, servicios y estado (§4), inteligencia artificial (§5), tecnología y desarrollo (§6) y conclusiones (§7). Se acompaña de una \textbf{maqueta interactiva navegable} (ver anexo A) y de los entregables del segundo parcial como material de apoyo.
+
+% ============================================================
+% 2. DEFINICIÓN Y ALCANCE
+% ============================================================
+\section{Definición y alcance}
+
+\subsection{Reglas de negocio}
+
+Las reglas de negocio son los criterios que gobiernan los cálculos y las decisiones de la aplicación. En Heally todas se apoyan en una fuente verificable (norma oficial o instrumento publicado), lo que evita que los resultados queden al arbitrio del equipo de desarrollo.
+
+\begin{enumerate}
+\item \textbf{RN-01 · Orienta, no diagnostica.} Los resultados se expresan como \textit{riesgo bajo/moderado/alto}, \textit{sospecha de hipertensión} o \textit{conviene confirmar en laboratorio}. Nunca se emite un diagnóstico ni se recomienda un medicamento.
+\item \textbf{RN-02 · Origen trazable.} Cada medición guarda su fuente (báscula, baumanómetro de brazo, reloj, captura manual, laboratorio); las fuentes no adecuadas se muestran como \textit{referencia} y no entran en la clasificación clínica.
+\item \textbf{RN-03 · FINDRISC.} El riesgo de diabetes tipo 2 a 10 años se calcula con el cuestionario de Lindström y Tuomilehto (2003): edad, IMC, cintura, actividad de 30 min/día, consumo diario de frutas o verduras, uso de medicamento para la presión, antecedente de glucosa alta y familiares con diabetes (0--26 puntos; cinco niveles de riesgo).
+\item \textbf{RN-04 · Clasificación de presión arterial.} Una sesión es el promedio de dos lecturas separadas por al menos dos minutos, siguiendo la NOM-030-SSA2-2009; se usa la categoría más alta entre sistólica y diastólica; se sospecha hipertensión solo si tres sesiones en días distintos arrojan 140/90~mmHg o más; una lectura $\geq$180/110~mmHg genera un aviso de atención médica a la brevedad.
+\item \textbf{RN-05 · Interpretación de la glucosa.} Sigue la NOM-015-SSA2-2010: $<$100~mg/dL en ayuno es normal (repetir en 3 años, o cada año con factores de riesgo); 100--125~mg/dL en laboratorio es compatible con prediabetes; $\geq$126 o casual $\geq$200 con síntomas sugiere diabetes y se remite a médico, con la indicación de confirmación otro día.
+\item \textbf{RN-06 · IMC y cintura.} IMC = peso(kg) / estatura$^2$(m) con la clasificación de la Organización Mundial de la Salud (OMS); cintura de riesgo: $\geq$80~cm en mujeres, $\geq$90~cm en hombres (Campos-Nonato et al., 2023b).
+\item \textbf{RN-07 · Consentimiento expreso.} Antes de capturar cualquier dato de salud se solicita el consentimiento expreso del usuario, conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP, 2025).
+\item \textbf{RN-08 · La IA explica, no decide.} Los cálculos los hace el motor de reglas de la aplicación; la inteligencia artificial solo redacta la explicación en lenguaje claro. Si la respuesta de la IA incluye cifras distintas a las calculadas por el motor, se descarta y se muestra un texto predeterminado.
+\item \textbf{RN-09 · Funciona sin dispositivos ni conexión.} La captura manual siempre está disponible; los dispositivos (reloj, báscula, baumanómetro, glucómetro) son opcionales. Los cálculos y la base de datos funcionan sin internet.
+\end{enumerate}
+
+\subsection{Requerimientos funcionales}
+
+En el segundo parcial documentamos diez funcionalidades (F1 a F10) con el formato de propósito, descripción, información requerida, procesamiento y reglas, resultados esperados y justificación clínica. Las nueve primeras son indispensables en el MVP; F10 es complementaria. La tabla~\ref{tab:funcionales} las resume. El detalle completo se encuentra en la sección 5.2 del Reporte de investigación adjunto.
+
+\begin{longtable}{p{0.8cm} p{4cm} p{9.5cm}}
+\caption{Requerimientos funcionales de Heally (síntesis).}\label{tab:funcionales}\\
+\toprule
+\textbf{ID} & \textbf{Nombre} & \textbf{Descripción breve} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Nombre} & \textbf{Descripción breve} \\
+\midrule
+\endhead
+F1 & Historia clínica guiada & Formulario por pasos basado en la NOM-004 que recoge sexo, edad, estatura, peso, cintura, hábitos y antecedentes personales. \\
+F2 & Antecedentes familiares & Árbol familiar sencillo con diabetes e hipertensión; alimenta el FINDRISC con la regla de primer grado (5 pts) y segundo grado (3 pts). \\
+F3 & Riesgo de diabetes (FINDRISC) & Cálculo del puntaje 0--26, clasificación en cinco niveles y desglose por pregunta. \\
+F4 & IMC y cintura & Cálculo del IMC y evaluación de la cintura con criterios de OMS y Ensanut~2022. \\
+F5 & Presión arterial & Guía de la toma, registro de dos lecturas, promedio de sesión y clasificación NOM-030. \\
+F6 & Glucosa & Registro con origen y condición (ayuno/casual); interpretación NOM-015 y recomendación. \\
+F7 & Conexión con dispositivos & Lectura de peso, actividad, frecuencia cardiaca, sueño y presión vía Health Connect (Android) y HealthKit (iOS). \\
+F8 & Plan y recordatorios & Calendario de próximas mediciones y notificaciones locales. \\
+F9 & Resumen médico & Generación de un PDF de una página con el orden de la historia clínica para la consulta. \\
+F10 & Explicación con IA & Hoja que redacta en lenguaje sencillo el resultado ya calculado; es complementaria y se puede apagar. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Requerimientos no funcionales}
+
+\begin{longtable}{p{3cm} p{12.3cm}}
+\caption{Requerimientos no funcionales.}\label{tab:nofuncionales}\\
+\toprule
+\textbf{Atributo} & \textbf{Requerimiento} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Atributo} & \textbf{Requerimiento} \\
+\midrule
+\endhead
+Rendimiento & Arranque en frío $\leq$~2~s en gama media; cálculo del FINDRISC $\leq$~100~ms; sincronización con Health Connect $\leq$~5~s para una semana de datos. \\
+Disponibilidad & Funciona sin conexión para registro, cálculo, consulta de historial y generación del PDF. Solo la explicación con IA y el respaldo cifrado requieren internet. \\
+Usabilidad & El primer cálculo de riesgo debe lograrse en $\leq$~5 minutos desde la instalación. Toda captura numérica usa botones +/- para evitar el teclado. \\
+Seguridad & Base de datos local cifrada con AES-256 (SQLCipher); autenticación con biometría del sistema para operaciones sensibles (eliminar, exportar). \\
+Privacidad & Consentimiento expreso por uso (guardar, respaldar, IA, estadísticas); el usuario puede consultar, corregir, exportar y eliminar sus datos en cualquier momento (derechos ARCO). \\
+Mantenibilidad & Arquitectura por capas con separación de dominio y persistencia; cobertura de pruebas $\geq$~70~\% en el motor de reglas. \\
+Compatibilidad & Android 8.0 (API 26) a 15 y iOS 13 a 18; prioridad en teléfonos de gama media de 2022 en adelante. \\
+Localización & Primera versión en español de México; unidades métricas (kg, cm, mg/dL, mmHg); formato de fecha dd/mm/aaaa. La arquitectura prevé agregar inglés en versiones futuras. \\
+Accesibilidad & Contraste de texto $\geq$~4.5:1 (WCAG 2.2 AA); soporte a Dynamic Type (iOS) y Font Scale (Android) hasta 200~\%; etiquetas semánticas para TalkBack y VoiceOver; respeto a \textit{prefers-reduced-motion}. \\
+Observabilidad & Registro local de errores sin información personal identificable; envío opcional y anonimizado si el usuario acepta las estadísticas. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Viabilidad técnica: F3 Riesgo de diabetes (FINDRISC)}
+
+De las diez funcionalidades, el cálculo de riesgo con FINDRISC (F3) es la que concentra el valor diferencial de la aplicación, por lo que vale la pena justificar con detalle su viabilidad técnica.
+
+\textbf{¿Qué se requiere?} Ocho variables de entrada, siete de las cuales son estáticas o cambian con poca frecuencia (sexo, edad, estatura, peso, cintura, hábitos, familiares) y una dinámica (minutos de actividad promedio de 14 días, que proviene del reloj si existe o del promedio de registros manuales).
+
+\textbf{¿Qué servicios se necesitan?} Ninguno externo: la fórmula es un conjunto de sumas y rangos que se evalúan en el teléfono. Para alimentar la variable de actividad se requiere, cuando el usuario conecta un reloj, la lectura de \texttt{ACTIVE\_ENERGY\_BURNED} o \texttt{STEPS\_COUNT} vía Health Connect o HealthKit.
+
+\textbf{¿Es viable?} Sí. Los cálculos se ejecutan en microsegundos y no requieren hardware especializado; la fórmula es pública (Lindström y Tuomilehto, 2003) y ya ha sido evaluada en población mexicana (Varela-Vega et al., 2023); no hay una sola sentencia que sustituya al juicio clínico, por lo que no entra en la regulación de \textit{software} como dispositivo médico (COFEPRIS). La principal \textbf{limitación técnica} es que el instrumento fue desarrollado en población finlandesa; por eso Heally lo expone como herramienta de tamizaje y la propia aplicación explica al usuario que el resultado \textbf{conviene confirmar con pruebas de glucosa en laboratorio}, siguiendo la NOM-015.
+
+Para F10 (Explicación con IA), la viabilidad depende de un proveedor externo de modelo de lenguaje; en la §5 documentamos el control del usuario sobre esta función y el mecanismo de descarte cuando la respuesta diverge del motor de reglas.
+
+\subsection{Alcance y MVP}
+
+El MVP incluye las nueve funcionalidades indispensables (F1--F9) y deja F10 como complemento que puede apagarse desde el perfil. Fuera del alcance de la primera versión quedan: diagnóstico o prescripción de medicamentos, modelo 3D del cuerpo, un \textit{puntaje global de salud} (que descartamos porque no existe un índice validado), panel completo para médicos, integración con expedientes institucionales, otras enfermedades (cáncer, enfermedad renal o hepática) y telemedicina. La tabla 6 del Reporte de investigación detalla esta delimitación.
+
+% ============================================================
+% 3. DISEÑO E INTERACCIÓN
+% ============================================================
+\section{Diseño e interacción}
+
+\subsection{Wireframes y flujo de navegación}
+
+Diseñamos \textbf{14 pantallas} para cubrir las nueve funcionalidades indispensables más la explicación con IA y la gestión de perfil y dispositivos. La maqueta navegable del anexo A permite recorrerlas en un teléfono simulado de 393$\times$852~px. El orden de navegación es:
+
+\begin{enumerate}
+\item \textbf{Bienvenida} $\to$ 2. \textbf{Consentimiento y privacidad} $\to$ 3. \textbf{Historia clínica guiada} $\to$ 4. \textbf{Antecedentes familiares} $\to$ 5. \textbf{Inicio} (anillo FINDRISC + tarjetas de presión/glucosa/peso/actividad) $\to$ 6. \textbf{Riesgo de diabetes (FINDRISC)} $\to$ 7. \textbf{Explicación con IA} (hoja inferior) $\to$ 8. \textbf{Medir presión} $\to$ 9. \textbf{Historial de presión} $\to$ 10. \textbf{Glucosa} $\to$ 11. \textbf{Dispositivos} $\to$ 12. \textbf{Plan y recordatorios} $\to$ 13. \textbf{Resumen médico} $\to$ 14. \textbf{Perfil y privacidad}.
+\end{enumerate}
+
+La navegación principal se organiza en una barra inferior de cinco pestañas (\textit{Inicio, Medir, Plan, Resumen, Perfil}). Las pantallas 1--4 forman el flujo de primer uso, sin barra inferior, con progreso de pasos; a partir de la pantalla 5 la barra inferior queda siempre disponible. Desde Inicio se llega en un toque a las tarjetas de riesgo, presión, glucosa, peso y actividad.
+
+La maqueta implementa tres flujos de demostración para el jurado: \textit{Primer uso} (pantallas 1, 2, 3, 4, 6), \textit{Medir presión} (5, 8, 9, 12) e \textit{Ir al médico} (6, 7, 10, 13).
+
+\subsection{Documentación por pantalla}
+
+Para cada pantalla se documenta qué funcionalidad implementa, qué información muestra o captura, el tipo de dato, su vigencia, el origen y las operaciones esperadas. La tabla~\ref{tab:pantallas} resume las 14 pantallas; en la maqueta del anexo A, el panel lateral muestra la documentación individual al cambiar de pantalla.
+
+\begin{longtable}{p{0.4cm} p{3cm} p{4.2cm} p{3.2cm} p{3.6cm}}
+\caption{Documentación resumida por pantalla.}\label{tab:pantallas}\\
+\toprule
+\textbf{\#} & \textbf{Pantalla} & \textbf{Qué captura o muestra} & \textbf{Origen} & \textbf{Operaciones} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{\#} & \textbf{Pantalla} & \textbf{Qué captura o muestra} & \textbf{Origen} & \textbf{Operaciones} \\
+\midrule
+\endhead
+1 & Bienvenida & Textos de presentación estáticos. & Recursos de la app (es-MX). & Lectura. \\
+2 & Consentimiento & Consentimientos booleanos por uso (datos, respaldo, IA, estadísticas) con fecha y hora. & Usuario (biometría). & Registro, consulta, retiro. \\
+3 & Historia clínica & Sexo, edad, estatura, peso, cintura, hábitos; IMC calculado al vuelo. & Usuario; opcional báscula vía Health Connect. & Registro, cálculo, validación de rango. \\
+4 & Familia & Lista de familiares con enfermedades marcadas. & Usuario. & Registro, cálculo de puntos FINDRISC. \\
+5 & Inicio & Puntaje FINDRISC, avisos, últimas mediciones con su origen. & Motor de reglas, base local. & Consulta; refresco manual. \\
+6 & Riesgo de diabetes & Puntaje, nivel, desglose por pregunta, recomendación. & Calculado (FINDRISC). & Consulta; guarda histórico. \\
+7 & Explicación con IA & Texto explicativo basado en el resultado. & API de modelo de lenguaje (opcional). & Consulta efímera; validación de cifras. \\
+8 & Medir presión & Dos lecturas sistólica/diastólica; promedio y clasificación. & Usuario o baumanómetro conectado. & Registro, cálculo, clasificación. \\
+9 & Historial de presión & Gráfica de 7 días; promedio semanal; lista con origen. & Base local. & Consulta; detección de sospecha. \\
+10 & Glucosa & Valor, condición (ayuno/casual), origen; interpretación. & Usuario o glucómetro. & Registro, cálculo NOM-015. \\
+11 & Dispositivos & Permisos por tipo de dato; última sincronización. & Sistema operativo (Health Connect / HealthKit). & Consulta, actualización de permisos. \\
+12 & Plan y recordatorios & Tareas próximas y recordatorios activos. & Motor de reglas. & Registro, actualización, borrado. \\
+13 & Resumen médico & Vista previa de PDF de una página. & Base local; generado en el teléfono. & Consulta, exportación, compartir. \\
+14 & Perfil & Dispositivos, permisos, idioma, unidades, exportación, eliminación. & Preferencias del sistema y usuario. & Consulta, actualización, borrado. \\
+\bottomrule
+\end{longtable}
+
+El detalle completo de cada campo (dato, tipo, vigencia y operaciones) se encuentra documentado en el panel lateral de la maqueta HTML entregada como anexo A.
+
+\subsection{Gestos especiales}
+
+La interacción se apoya en gestos estándar de iOS y Android, con dos gestos específicos a Heally:
+
+\begin{itemize}
+\item \textbf{Toque y pulsación larga en el árbol familiar} (pantalla 4): un toque marca \textit{diabetes} en el familiar; una pulsación larga de 0.55~s marca \textit{hipertensión}. Esto evita dos pantallas y reduce el tiempo de captura.
+\item \textbf{Arrastrar hacia abajo para sincronizar} en Inicio: el gesto de \textit{pull-to-refresh} activa la sincronización con Health Connect / HealthKit.
+\item \textbf{Deslizar a la izquierda en una lectura} (pantalla 9) para borrarla.
+\item \textbf{Arrastrar la hoja de IA hacia abajo} (pantalla 7) para cerrarla.
+\item \textbf{Autenticación biométrica} para operaciones sensibles (eliminar todos los datos, exportar).
+\end{itemize}
+
+\subsection{Dispositivos, tamaños y orientaciones}
+
+\textbf{Dispositivos objetivo.} Teléfonos inteligentes de gama media de Android y iOS, por dos razones: (1) el 74.1~\% de los dispositivos móviles en México usa Android y el 25.9~\% iOS (StatCounter, 2026); (2) dejar fuera a cualquiera de los dos sistemas eliminaría una porción importante del público objetivo.
+
+\textbf{Versiones soportadas.} Android 8.0 (API 26) o superior, para aprovechar Health Connect y Material~3; iOS 13.0 o superior, para HealthKit con los tipos más recientes de presión arterial y notificaciones de ritmo.
+
+\textbf{Tamaños.} El diseño se construye sobre una retícula base de 393$\times$852~px (iPhone 15 Pro) y se valida en resoluciones 360$\times$800~dp (Pixel 7a, Samsung A54), 412$\times$915~dp (Pixel 7 Pro) y 414$\times$896~px (iPhone~11). El contenido se adapta con \textit{constraints} relativos; los elementos críticos no se cortan por debajo de 320~dp de ancho.
+
+\textbf{Orientación.} Solo \textbf{portrait} en la primera versión. La orientación horizontal se bloquea porque no aporta a ninguna de las tareas y simplifica las pruebas; en una versión futura podría habilitarse para tablets.
+
+\subsection{Design System}
+
+Basamos el sistema de diseño en una paleta reducida y de alto contraste, con tipografía propia del sistema operativo para que la aplicación luzca nativa en ambas plataformas. La tabla~\ref{tab:paleta} resume los tokens; la maqueta interactiva implementa todos los componentes.
+
+\begin{longtable}{p{3.5cm} p{12cm}}
+\caption{Tokens del Design System de Heally.}\label{tab:paleta}\\
+\toprule
+\textbf{Token} & \textbf{Valor} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Token} & \textbf{Valor} \\
+\midrule
+\endhead
+Tipografía (iOS) & SF Pro Display / SF Pro Text (sistema). Pesos 400, 500, 600, 700. \\
+Tipografía (Android) & Inter con fallback a Roboto (sistema). Pesos 400, 500, 600, 700. \\
+Tamaños de texto & Display 46, Título 30, Encabezado 16--20, Cuerpo 14.5, Leyenda 12, Mini 11. \\
+Fondo cielo & Degradado \texttt{\#A8CDEE} $\to$ \texttt{\#D8E7F6} $\to$ \texttt{\#EEF3FA}. \\
+Fondo navy (hero) & Degradado \texttt{\#2257E0} $\to$ \texttt{\#0C2272}. \\
+Tinta principal & \texttt{\#0F1B3D} (texto); \texttt{\#4A5675} (secundario); \texttt{\#7D88A8} (terciario). \\
+Azul acento & \texttt{\#1E5BE6}. \\
+Verde correcto & \texttt{\#1F9D6B}; menta \texttt{\#34C98B}; cian \texttt{\#4FC3F7}. \\
+Ámbar advertencia & \texttt{\#F5A623}; naranja \texttt{\#E0712C}. \\
+Rojo alerta & \texttt{\#D9475B}; coral \texttt{\#F07B7B}. \\
+Superficie vidrio & \texttt{rgba(255,255,255,0.66)} con \textit{backdrop-filter} de 22~px. \\
+Espaciado & Escala 4, 8, 12, 16, 20, 24, 32, 48~px. \\
+Radios & 4 (pastilla de nota), 12 (card chica), 22 (tile), 26 (card grande), 30 (hero), 58 (teléfono). \\
+Iconografía & Trazo propio de 1.9~px (consistente con SF Symbols y Material Symbols), tamaño base 22$\times$22~px. \\
+Componentes & Hero con anillo, tiles glass, pills de estado, lista con fila, árbol familiar, sheet modal, tabbar, stepper numérico, segmentado, switch. \\
+Sombras & \texttt{0 18px 40px rgba(12,34,114,0.35)} para hero; \texttt{0 10px 26px rgba(28,64,140,0.12)} para glass; sin sombra para tabbar flotante. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Accesibilidad y localización}
+
+\textbf{Accesibilidad (WCAG 2.2, nivel AA).}
+\begin{itemize}
+\item Contraste mínimo de 4.5:1 entre texto y fondo; todas las combinaciones del Design System fueron verificadas.
+\item Soporte a tamaños de texto dinámicos del sistema (Dynamic Type en iOS, \textit{Font Scale} en Android) hasta 200~\%, con \textit{layouts} que se reflúan sin cortar contenido.
+\item Etiquetas semánticas en todos los botones de icono (\texttt{Semantics} en Flutter) para TalkBack y VoiceOver.
+\item Foco visible en controles al navegar con teclado externo o con conmutadores.
+\item Respeto al ajuste \textit{reducir movimiento} del sistema; las transiciones se desactivan y las animaciones se sustituyen por cambios de estado.
+\item Captura numérica con botones +/- para minimizar la dependencia del teclado y los errores de dedo.
+\end{itemize}
+
+\textbf{Localización.} La primera versión se entrega en \textbf{español de México} (es-MX); la infraestructura usa \texttt{flutter\_localizations} y archivos ARB, lo que permite agregar inglés en versiones futuras sin tocar código. Las unidades son métricas (kg, cm, mg/dL, mmHg, minutos) y los formatos de fecha dd/mm/aaaa (hora 24~h). Los textos clínicos se redactan en lenguaje cotidiano (p.~ej., \textit{glucosa alta en ayuno} en lugar de \textit{glucemia alterada en ayuno}) y la terminología técnica aparece solo en el resumen para el médico.
+
+\subsection{Demo con vista final}
+
+El anexo A contiene una \textbf{maqueta interactiva navegable en HTML} con las 14 pantallas a tamaño real, con datos de ejemplo (paciente ficticio Héctor H., 47 años, FINDRISC~13, presión promedio 129/82, glucosa 104~mg/dL) y los cálculos funcionando con las reglas descritas. La maqueta implementa tres flujos de demostración (Primer uso, Medir presión, Ir al médico), cada uno recorre entre 4 y 5 pantallas con \textit{Anterior / Siguiente}, y un panel lateral que documenta en vivo la pantalla visible. Está disponible en el repositorio del equipo y también publicada en GitHub Pages para consulta directa desde el navegador.
+
+% ============================================================
+% 4. DATOS, SERVICIOS Y ESTADO
+% ============================================================
+\section{Datos, servicios y estado}
+
+\subsection{Dataflow por pantalla}
+
+Para cada pantalla documentamos cómo nace el dato, cómo llega al estado de la aplicación, cómo y cuándo se actualiza y cómo se persiste. La tabla~\ref{tab:dataflow} resume el ciclo para las nueve pantallas con datos clínicos.
+
+\begin{longtable}{p{2.8cm} p{3.8cm} p{3.6cm} p{4.5cm}}
+\caption{Dataflow por pantalla (resumen).}\label{tab:dataflow}\\
+\toprule
+\textbf{Pantalla} & \textbf{Fuente $\to$ estado} & \textbf{Actualización} & \textbf{Persistencia} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Pantalla} & \textbf{Fuente $\to$ estado} & \textbf{Actualización} & \textbf{Persistencia} \\
+\midrule
+\endhead
+Historia clínica & Captura usuario; báscula opcional. & Al cambiar cualquier campo; IMC recalculado al vuelo. & \texttt{perfil} y \texttt{mediciones} en SQLCipher. \\
+Familia & Captura usuario (toque / pulsación larga). & Al marcar o desmarcar. & Tabla \texttt{familiares}. \\
+Inicio & Repositorio $\to$ ViewModel. & \textit{Pull-to-refresh} o al crear una medición nueva. & Lee de base local; marca de última sincronización en \textit{Preferences}. \\
+Riesgo de diabetes & Motor de reglas (FINDRISC) sobre perfil + familia + mediciones. & Reactiva: cualquier cambio en entradas dispara recálculo. & Guarda cada resultado en tabla \texttt{evaluaciones}. \\
+Explicación con IA & API de modelo de lenguaje con resultado ya calculado. & Por solicitud del usuario. & No persiste el texto (efímero); guarda solo la retroalimentación. \\
+Medir presión & Captura usuario; opcional baumanómetro vía Health Connect. & Al guardar sesión; alimenta historial y motor de avisos. & Tabla \texttt{mediciones\_presion}. \\
+Historial de presión & Base local. & Al abrir; al llegar una sincronización. & Lee; cola de borrado reversible. \\
+Glucosa & Captura usuario; opcional glucómetro. & Al guardar; alimenta flag \textit{glucosa alta alguna vez} del FINDRISC. & Tabla \texttt{mediciones\_glucosa}. \\
+Dispositivos & SO (permisos y lecturas) vía Health Connect / HealthKit. & Al conceder o revocar permisos; al presionar sincronizar. & Token de cambios en \textit{Preferences}. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Análisis de flujo de datos y cambios de estado}
+
+El estado global de la aplicación se compone de cuatro dominios: \textbf{perfil}, \textbf{mediciones}, \textbf{evaluaciones} (resultados calculados) y \textbf{preferencias} (consentimientos, permisos, idioma, unidades). Cualquier cambio sigue el ciclo:
+
+\begin{center}
+\textit{Entrada} (UI, dispositivo o notificación) $\to$ \textit{Repository} (fuente única de verdad) $\to$ \textit{Motor de reglas} (cálculo determinista) $\to$ \textit{ViewModel} (presentación) $\to$ \textit{Widget reactivo}.
+\end{center}
+
+Este flujo tiene tres propiedades importantes. Primero, \textbf{todo cálculo parte de datos persistidos}: una medición influye en el FINDRISC solo después de guardarse, lo que hace el resultado reproducible. Segundo, los \textbf{avisos} (tarjetas que aparecen en Inicio) se generan por reglas puras sobre el estado y no requieren una decisión humana en tiempo real; ejemplos: \textit{glucosa capilar en ayuno $\geq$~100 $\to$ confirmar en laboratorio}, \textit{tres sesiones con 140/90~mmHg $\to$ sospecha de hipertensión}. Tercero, el \textbf{motor de IA es una capa aparte}: recibe el resultado ya calculado y entrega texto; si su salida contradice las cifras del motor, se descarta.
+
+\subsection{Servicios}
+
+Heally expone y consume servicios internos que pueden clasificarse por tipo de operación (tabla~\ref{tab:servicios}).
+
+\begin{longtable}{p{4cm} p{1.8cm} p{9cm}}
+\caption{Servicios internos y de terceros.}\label{tab:servicios}\\
+\toprule
+\textbf{Servicio} & \textbf{Tipo} & \textbf{Descripción} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Servicio} & \textbf{Tipo} & \textbf{Descripción} \\
+\midrule
+\endhead
+PerfilRepository & C/R/U/D & Lectura, actualización y borrado del perfil del usuario y preferencias de unidad. \\
+MedicionesService & C/R & Registro de mediciones de presión, glucosa, peso y actividad; consulta con filtros por tipo y fecha. \\
+FamiliaRepository & C/R/U/D & Gestiona la lista de familiares y sus condiciones. \\
+MotorDeReglas & R (cálculo) & Calcula FINDRISC, clasificación de presión (NOM-030), interpretación de glucosa (NOM-015), IMC y cintura. \\
+PlanService & C/R/U/D & Genera tareas futuras según las reglas de detección y las mediciones; agenda notificaciones locales. \\
+ResumenService & C/R & Arma el resumen médico (PDF) a partir de agregados de 90 días. \\
+HealthConnectAdapter & R (externo) & Adaptador sobre el plugin \texttt{health} que lee peso, pasos, minutos activos, frecuencia cardiaca, sueño y presión de Health Connect y HealthKit. \\
+IAExplicacionAdapter & R (externo) & Llama a un modelo de lenguaje externo con el resultado calculado y recibe texto; valida cifras. \\
+ConsentimientoService & C/R/U & Registra, consulta y actualiza consentimientos por tipo de uso con sello de fecha y versión del aviso. \\
+BackupService & C/R & Opcional: respalda la base cifrada en el almacenamiento en la nube del fabricante (iCloud o Google Drive) usando la cifra del propio sistema. \\
+\bottomrule
+\end{longtable}
+
+\subsection{API: Health Connect y HealthKit}
+
+Heally no publica una API propia en su primera versión: toda la lógica vive en el teléfono. Sin embargo, consume dos APIs del sistema operativo a través del \textit{plugin} \texttt{health} de Flutter, que unifica la interfaz entre Health Connect (Android, API 26+) y HealthKit (iOS 13+).
+
+\textbf{Operaciones del plugin consumidas:}
+\begin{itemize}
+\item \texttt{Health().requestAuthorization(types, permissions)}: solicita permisos de lectura para una lista de tipos. Devuelve \texttt{bool}.
+\item \texttt{Health().getHealthDataFromTypes(startTime, endTime, types)}: devuelve una lista de \texttt{HealthDataPoint} para los tipos indicados en la ventana.
+\item \texttt{Health().hasPermissions(types, permissions)}: verifica si los permisos siguen activos; el usuario puede revocarlos en los ajustes del sistema en cualquier momento.
+\item \texttt{Health().getTotalStepsInInterval(start, end)}: atajo que suma pasos en el rango.
+\end{itemize}
+
+\textbf{Tipos de dato (\texttt{HealthDataType}) que leemos:}
+\begin{itemize}
+\item \texttt{WEIGHT} (kg): báscula conectada. Alimenta IMC.
+\item \texttt{STEPS} (conteo): pasos del reloj; deriva el promedio de minutos activos.
+\item \texttt{ACTIVE\_ENERGY\_BURNED} (kcal) como respaldo de actividad.
+\item \texttt{HEART\_RATE} (lpm): para contexto.
+\item \texttt{BLOOD\_PRESSURE\_SYSTOLIC} y \texttt{BLOOD\_PRESSURE\_DIASTOLIC} (mmHg): solo si provienen de un baumanómetro de brazo compatible; si vienen del reloj se marcan como \textit{referencia}.
+\item \texttt{BLOOD\_GLUCOSE} (mg/dL): si el glucómetro sincroniza con el servicio.
+\item \texttt{SLEEP\_ASLEEP} (minutos): contexto.
+\end{itemize}
+
+\textbf{Data model.} Un \texttt{HealthDataPoint} trae \texttt{value}, \texttt{unit}, \texttt{type}, \texttt{dateFrom}, \texttt{dateTo}, \texttt{sourceName} y \texttt{sourceId}. Cada punto se mapea a nuestra entidad \texttt{Medicion} agregando \texttt{origen} y \texttt{confiable}. Se eliminan duplicados por \texttt{sourceId + dateFrom + type}.
+
+\textbf{Autenticación.} No usa API keys ni OAuth con Heally: el permiso lo concede el usuario \textbf{desde la UI del sistema operativo}, y es revocable en cualquier momento. En Android aparece la pantalla de Health Connect; en iOS aparece la hoja nativa de HealthKit. La aplicación debe declarar el uso de cada tipo en \texttt{AndroidManifest.xml} y en el \texttt{Info.plist} con la justificación en lenguaje claro.
+
+\textbf{Costo.} Ambas APIs son gratuitas. Para F10 (explicación con IA) se requiere una cuenta con un proveedor de modelo de lenguaje; se estima un costo marginal de USD~0.002 por explicación (con un modelo ligero), que la organización cliente absorbe en el modelo B2B2C descrito en §6.
+
+\subsection{Almacenamiento local por pantalla}
+
+Toda la información se guarda en una base de datos SQLite cifrada con SQLCipher (clave derivada del dispositivo y la biometría del usuario). La tabla~\ref{tab:local} indica por pantalla qué se persiste y por qué.
+
+\begin{longtable}{p{2.8cm} p{4.5cm} p{7.5cm}}
+\caption{Almacenamiento local por pantalla.}\label{tab:local}\\
+\toprule
+\textbf{Pantalla} & \textbf{Qué se guarda} & \textbf{Por qué} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Pantalla} & \textbf{Qué se guarda} & \textbf{Por qué} \\
+\midrule
+\endhead
+Bienvenida & Flag \textit{onboarding visto}. & Evitar repetir el \textit{onboarding}. \\
+Consentimiento & Tabla \texttt{consentimientos} con tipo, versión del aviso, fecha, método (biometría). & Cumplir con la LFPDPPP; demostrar consentimiento expreso. \\
+Historia clínica & Perfil del usuario y mediciones derivadas. & Base de todos los cálculos y del resumen médico. \\
+Familia & Lista de familiares y condiciones. & Alimentar el FINDRISC y el resumen. \\
+Inicio y Riesgo & Última evaluación FINDRISC. & Mostrar en el anillo y permitir comparación. \\
+Presión y Glucosa & \texttt{mediciones\_presion} y \texttt{mediciones\_glucosa} con fuente y fecha. & Clasificación por sesión y por semana; reglas de sospecha. \\
+Dispositivos & Permisos otorgados, token de cambios de Health Connect. & Leer solo lo nuevo y evitar duplicados. \\
+Plan & Tareas con fecha, motivo y estado. & Notificaciones locales y evitar sobre-medición. \\
+Resumen & Caché temporal del PDF. & Se borra tras compartir. \\
+Perfil & Preferencias de idioma, unidades, tamaño de texto, IA activa. & Personalización persistente. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Sensores del teléfono}
+
+Heally no accede directamente a los sensores del teléfono (no usa acelerómetro, giroscopio, GPS ni cámara). Los datos de salud llegan siempre a través de Health Connect o HealthKit, que a su vez agregan información de sensores \textbf{externos} (reloj con PPG, báscula con bioimpedancia, baumanómetro oscilométrico, glucómetro capilar). Dos excepciones:
+
+\begin{itemize}
+\item \textbf{Sensor biométrico} (huella o Face ID), a través de \texttt{local\_auth}, para registrar el consentimiento, exportar y eliminar datos.
+\item \textbf{Notificaciones locales}, mediante \texttt{flutter\_local\_notifications}, sin servidor \textit{push}, sobre el programador de alarmas del sistema.
+\end{itemize}
+
+\subsection{Seguridad y privacidad}
+
+\textbf{Datos sensibles identificados.} Datos personales patológicos (diabetes, hipertensión), antecedentes familiares, resultados de mediciones (presión, glucosa, peso, cintura), datos biométricos de uso (huella, rostro) para autenticación local. La LFPDPPP (DOF, 20/03/2025) los clasifica como \textbf{datos personales sensibles} (art.~2, fracc.~VI), por lo que su tratamiento requiere consentimiento expreso y por escrito (art.~8), aviso de privacidad (arts.~14--16) y medidas de seguridad administrativas, técnicas y físicas (art.~18).
+
+\textbf{Protección en reposo.} Base SQLite cifrada con SQLCipher (AES-256 en modo CBC); la clave se deriva de la biometría del usuario y de una semilla específica del dispositivo guardada en el \textit{Keystore} de Android o en el \textit{Keychain} de iOS. El PDF del resumen se escribe en caché temporal y se borra tras compartirse.
+
+\textbf{Protección en tránsito.} TLS 1.3 obligatorio en las dos únicas comunicaciones externas: la API del modelo de lenguaje (F10, si está habilitada) y el respaldo cifrado en iCloud o Google Drive (opcional). Ninguna petición contiene nombre, fecha de nacimiento ni identificador; solo el resultado calculado o el archivo ya cifrado.
+
+\textbf{Permisos.} Se declaran con lenguaje claro al usuario en Health Connect o HealthKit, por tipo de dato, y pueden revocarse desde el sistema. La biometría se solicita solo cuando corresponde (no en cada apertura).
+
+\textbf{Derechos ARCO.} El usuario puede, desde la pantalla de Perfil: consultar todos sus datos, corregir el perfil, exportar un archivo JSON cifrado y eliminar todo (teléfono y respaldo), con confirmación biométrica.
+
+% ============================================================
+% 5. INTELIGENCIA ARTIFICIAL
+% ============================================================
+\section{Inteligencia artificial}
+
+\subsection{IA centrada en el humano: F10 Explicación con IA}
+
+Heally usa IA en una sola funcionalidad, F10, que es \textbf{complementaria y opcional}. Esta decisión obedece a cuatro principios de diseño:
+
+\begin{enumerate}
+\item \textbf{La IA explica, no decide.} El motor de reglas calcula el FINDRISC, clasifica la presión y la glucosa, y detecta sospechas. Solo después se envía el resultado al modelo de lenguaje, que redacta una explicación en lenguaje claro.
+\item \textbf{El usuario mantiene el control.}
+\begin{itemize}
+\item Puede \textit{apagar la IA} desde el consentimiento inicial o desde Perfil.
+\item Puede \textit{calificarla} (\textit{me sirvió} / \textit{no me sirvió}).
+\item Puede ver \textit{el cálculo} (el desglose de puntos del motor) para contrastar con el texto.
+\item Puede eliminar en cualquier momento la retroalimentación que dejó.
+\end{itemize}
+\item \textbf{Comunicación clara.} Toda hoja de explicación muestra una etiqueta visible \textit{Generado con IA · puede equivocarse}, y un bloque \textit{Basado en}: cifras usadas y recordatorio de que la IA no vio datos de identificación. La redacción evita verbos de diagnóstico (\textit{tienes}, \textit{padeces}) y prefiere \textit{sugiere}, \textit{conviene revisar}.
+\item \textbf{Manejo de errores.} Si el proveedor del modelo no está disponible, se muestra el \textit{desglose del cálculo} sin pedir disculpas excesivas. Si la respuesta del modelo incluye cifras que no coinciden con las calculadas por el motor, Heally descarta la respuesta y muestra un texto predeterminado que remite al cálculo. Si el modelo intenta recomendar un medicamento o emite un diagnóstico, se corta antes de mostrarse. Este filtro se ejecuta en el teléfono.
+\end{enumerate}
+
+\textbf{Qué se envía al modelo.} Un JSON con las cifras y niveles ya calculados (p.~ej., \texttt{\{findrisc:13, nivel:'moderado', top:['familiares',5]\}}) y una plantilla de instrucciones que fija el tono. No se envía nombre, fecha de nacimiento, teléfono, correo ni ubicación. En la plantilla se incluye el enunciado \textit{no diagnostiques, no recomiendes medicamentos, no inventes cifras}.
+
+\textbf{Riesgos éticos considerados.} \textit{Falsa tranquilidad} (un \textit{riesgo bajo} explicado a la ligera puede desmotivar el seguimiento) y \textit{ansiedad innecesaria} (un \textit{riesgo alto} explicado sin contexto puede asustar). El texto por defecto está pensado para mitigar ambos extremos (ver sección 5.2.10 del Reporte de investigación).
+
+\subsection{Uso de IA en el desarrollo}
+
+Nos apoyamos en varias herramientas de IA para construir y documentar la aplicación, aplicando los mismos principios que pedimos a la IA de producto: revisión humana, origen verificable y responsabilidad del equipo sobre el resultado.
+
+\begin{itemize}
+\item \textbf{Claude Code (Anthropic).} Lo usamos para generar y refinar la maqueta HTML navegable (14 pantallas, panel de documentación lateral, cálculos FINDRISC/NOM-030/NOM-015/IMC), redactar este documento de trabajo final y acompañar el análisis técnico. Todo el contenido técnico y clínico fue \textbf{revisado y aprobado por el equipo}; las normas oficiales se consultaron en su fuente original.
+\item \textbf{Canva con sus funciones de IA.} Para la presentación visual del proyecto, en el armado de \textit{layouts}, generación de ilustraciones y texto introductorio de slides.
+\item \textbf{Modelos de lenguaje (ChatGPT, Gemini).} Para revisión de redacción en secciones del reporte de investigación y para refinar la terminología clínica usada en los mensajes de la aplicación.
+\item \textbf{GitHub Copilot.} Previsto para la fase de desarrollo en Flutter, principalmente para generar \textit{boilerplate} de widgets, pruebas unitarias del motor de reglas y clases de modelo; no se le confía la lógica clínica.
+\end{itemize}
+
+En ningún caso hemos aceptado contenido de IA sin lectura y corrección: cada regla clínica fue cotejada con la norma oficial que la respalda, y cada cifra citada contra la fuente primaria.
+
+% ============================================================
+% 6. TECNOLOGÍA Y DESARROLLO
+% ============================================================
+\section{Tecnología y desarrollo}
+
+\subsection{Lenguajes y herramientas}
+
+\textbf{Front-end (aplicación móvil).} Flutter 3.x con Dart 3.x. Elegimos Flutter porque permite mantener una sola base de código para Android e iOS, cuenta con un motor de renderizado propio (Impeller) que da el mismo resultado visual en ambas plataformas, y porque su biblioteca \texttt{health} integra Health Connect y HealthKit con una interfaz unificada.
+
+\textbf{Back-end.} En la primera versión Heally no tiene servidor propio: todos los cálculos ocurren en el teléfono y la persistencia es local. El único componente remoto es la API del proveedor de modelo de lenguaje para F10 (optativa). Para una versión posterior con respaldo cifrado, se considera Firebase Cloud Firestore con cifrado \textit{end-to-end}, aunque también evaluaremos un servidor minimal en Node.js~+~Fastify sobre una infraestructura mexicana para cumplir con requisitos de residencia de datos.
+
+\textbf{Herramientas de desarrollo.} Android Studio y Xcode para emuladores y compilación nativa; Visual Studio Code con la extensión de Flutter para el día a día; Git como sistema de control de versiones; GitHub como repositorio remoto y gestor de CI (acciones para \textit{lint}, pruebas y compilación).
+
+\subsection{Frameworks, kits y librerías}
+
+\begin{longtable}{p{3.2cm} p{2.4cm} p{9.5cm}}
+\caption{Principales librerías y qué aporta cada una.}\label{tab:libs}\\
+\toprule
+\textbf{Librería} & \textbf{Versión} & \textbf{Qué aporta} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Librería} & \textbf{Versión} & \textbf{Qué aporta} \\
+\midrule
+\endhead
+\texttt{flutter} & 3.x & SDK multiplataforma. \\
+\texttt{health} (CARP) & 10.x & Interfaz unificada para Health Connect y HealthKit. \\
+\texttt{riverpod} & 2.x & Gestión de estado reactiva y testeable; evita los problemas de \texttt{Provider} con \textit{scopes} profundos. \\
+\texttt{sqflite\_sqlcipher} & 3.x & Base SQLite cifrada con AES-256. \\
+\texttt{local\_auth} & 2.x & Biometría del sistema (Face~ID, huella). \\
+\texttt{flutter\_local\_notifications} & 17.x & Recordatorios sin servidor \textit{push}. \\
+\texttt{flutter\_secure\_storage} & 9.x & \textit{Keychain} y \textit{Keystore} para la semilla de cifrado. \\
+\texttt{printing} y \texttt{pdf} & 5.x & Generación del PDF de resumen en el teléfono. \\
+\texttt{intl} & 0.19 & Formato de fechas, números y pluralización con localización es-MX. \\
+\texttt{freezed} + \texttt{json\_serializable} & 2.x & Modelos inmutables y (de)serialización segura. \\
+\texttt{dio} & 5.x & Cliente HTTP para F10 (con interceptor de redacción de PII). \\
+\texttt{mocktail} y \texttt{flutter\_test} & 1.x & Pruebas unitarias y de widget. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Arquitectura y patrones de diseño}
+
+La aplicación sigue una arquitectura por capas inspirada en \textbf{Clean Architecture} con \textbf{MVVM} en la capa de presentación. La estructura del proyecto es \textit{feature-first}: cada funcionalidad (F1--F10) vive en su carpeta con sus pantallas, \textit{view models}, casos de uso, repositorios y modelos.
+
+\begin{itemize}
+\item \textbf{Capa de presentación.} Widgets de Flutter y \textit{view models} con Riverpod. Los widgets son \textit{stateless} siempre que es posible; el estado vive en los \textit{notifiers}.
+\item \textbf{Capa de dominio.} Casos de uso (\textit{use cases}) que expresan intenciones (\texttt{CalcularFindrisc}, \texttt{ClasificarPresion}, \texttt{AgendarPlanDeMediciones}) y entidades puras (sin dependencias de framework).
+\item \textbf{Capa de datos.} Repositorios que esconden si el dato viene de SQLCipher, de Health Connect o de preferencias.
+\item \textbf{Capa de infraestructura.} Adaptadores concretos (\texttt{HealthConnectAdapter}, \texttt{IAExplicacionAdapter}, \texttt{SqlcipherDatabase}) con interfaces que se inyectan por el \textit{container} de Riverpod.
+\end{itemize}
+
+\textbf{Patrones de diseño aplicados.}
+\begin{itemize}
+\item \textit{Repository} para separar la lógica de reglas de la persistencia.
+\item \textit{Factory} para construir el \texttt{Resultado} del motor de reglas según la funcionalidad invocada.
+\item \textit{Strategy} para los distintos clasificadores (uno por norma: NOM-015, NOM-030, FINDRISC).
+\item \textit{Adapter} para unificar Health Connect y HealthKit detrás del plugin \texttt{health}.
+\item \textit{Observer}, implícito en Riverpod, para la actualización reactiva de pantallas cuando cambian datos del repositorio.
+\end{itemize}
+
+\textbf{Metodología de desarrollo.} Scrum ligero con \textit{sprints} de dos semanas, \textit{daily standup} breve asíncrono por chat, \textit{planning} al inicio de cada \textit{sprint} y retrospectiva al cierre. El trabajo se organiza en un tablero Kanban con cuatro columnas (\textit{Por hacer}, \textit{En progreso}, \textit{En revisión}, \textit{Hecho}). Cada \textit{pull request} requiere revisión de al menos un integrante y pasar las pruebas automatizadas.
+
+\subsection{Administración de proyecto}
+
+\textbf{Herramientas.}
+\begin{itemize}
+\item \textbf{GitHub} para repositorio, revisión por \textit{pull request} y CI/CD (acciones para análisis estático, pruebas y compilación de artefactos).
+\item \textbf{GitHub Projects} como tablero Kanban, con una vista por \textit{sprint} y una vista por épica.
+\item \textbf{Discord} para comunicación asíncrona y llamadas semanales de \textit{sprint planning} y retrospectiva.
+\item \textbf{Google Drive} para documentos colaborativos (actas, bitácora).
+\item \textbf{Figma} para el refinamiento visual del Design System.
+\item \textbf{Overleaf} para la redacción de documentos académicos con LaTeX.
+\end{itemize}
+
+\textbf{Entregables intermedios.} Se trabaja por épicas que coinciden con las funcionalidades (F1--F10); cada épica termina con una versión interna ejecutable en emuladores y con las pruebas correspondientes.
+
+\subsection{Publicación en tiendas de aplicaciones}
+
+\textbf{Google Play Store.} Requiere una cuenta de desarrollador por USD~25 (pago único). Al publicar una aplicación de salud se debe (i) declarar cada tipo de dato leído (\textit{data safety form}), (ii) publicar un aviso de privacidad accesible desde la ficha de la tienda, y (iii) justificar el uso de permisos sensibles (biometría, notificaciones, Health Connect). Health Connect exige, además, presentar los textos exactos que verá el usuario al conceder cada permiso.
+
+\textbf{Apple App Store.} Requiere una cuenta de desarrollador por USD~99 anuales. Debe llenarse el \textit{App Privacy Nutrition Label}, justificar el uso de HealthKit en \textit{App Review} (con justificación clara del tipo \textit{La aplicación usa HealthKit para leer peso, pasos y presión arterial con el fin de calcular el riesgo de diabetes tipo 2}). El proceso de revisión suele tardar de 24 a 72 horas; para aplicaciones de salud puede extenderse.
+
+\textbf{Previsiones regulatorias.} COFEPRIS ha trabajado una regulación del \textit{software} médico en México; Heally se mantiene como \textbf{herramienta de orientación preventiva} (no diagnóstica, no prescriptora) para no requerir registro sanitario. Antes de una distribución masiva, se consultará con asesoría especializada para confirmar que esta posición se sostiene.
+
+\subsection{Equipo de trabajo y roles}
+
+El equipo está formado por cuatro integrantes del grupo 03 de Cómputo Móvil, con roles complementarios (tabla~\ref{tab:equipo}).
+
+\begin{longtable}{p{4.2cm} p{3.4cm} p{7.5cm}}
+\caption{Equipo y roles.}\label{tab:equipo}\\
+\toprule
+\textbf{Integrante} & \textbf{Rol} & \textbf{Responsabilidades} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Integrante} & \textbf{Rol} & \textbf{Responsabilidades} \\
+\midrule
+\endhead
+Duque Malpica Victor Javier & Líder y coordinación clínica & Coordinación del equipo, investigación de normas, interlocución con asesoría clínica, revisión de reglas. \\
+López Estrada Carlos & Diseño UX/UI y \textit{front-end} & Design System, maqueta navegable, componentes de Flutter, animaciones, accesibilidad. \\
+Rodríguez García Brandon Donovan & Integración con dispositivos & Capa \texttt{HealthConnectAdapter}, mapeo de tipos, pruebas con Pixel y iPhone, biometría. \\
+Varela Jiménez Diego & Datos, seguridad y arquitectura & SQLCipher, cifrado de respaldo, motor de reglas, pruebas unitarias, CI/CD. \\
+\bottomrule
+\end{longtable}
+
+En un equipo profesional de tamaño real se incorporarían, además, un diseñador senior dedicado, un QA, un \textit{product manager} y asesoría clínica externa (médico internista o especialista en medicina preventiva). Para el ámbito del curso, los cuatro integrantes asumimos esas responsabilidades repartidas.
+
+\subsection{Estimación de tiempos y costos}
+
+\subsubsection{Cronograma de desarrollo (6 meses)}
+
+\begin{longtable}{p{1.4cm} p{3.6cm} p{10cm}}
+\caption{Cronograma propuesto para el desarrollo de la primera versión.}\label{tab:cronograma}\\
+\toprule
+\textbf{Mes} & \textbf{Entregable} & \textbf{Trabajo principal} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Mes} & \textbf{Entregable} & \textbf{Trabajo principal} \\
+\midrule
+\endhead
+1 & Fundamentos & Design System refinado, arquitectura de carpetas, base SQLCipher, CI/CD, revisión clínica de reglas. \\
+2 & F1, F2, F4 & Historia clínica guiada, árbol familiar, IMC y cintura con sus pruebas. \\
+3 & F3, F6, F10 & Motor FINDRISC, interpretación de glucosa, hoja de explicación con IA (con \textit{feature flag}). \\
+4 & F5, F7 & Registro de presión arterial, integración con Health Connect y HealthKit, pruebas con dispositivos reales. \\
+5 & F8, F9 & Plan de mediciones y recordatorios locales; generación del PDF de resumen. \\
+6 & QA y publicación & Accesibilidad, localización, pruebas de usuarios, declaración de datos, publicación en Google Play y App Store (beta cerrada y abierta). \\
+\bottomrule
+\end{longtable}
+
+\subsubsection{Costos estimados}
+
+Las estimaciones son para un contexto profesional en México; se calculan a precio de mercado para orientar a un posible cliente del modelo B2B2C.
+
+\begin{longtable}{p{7.2cm} p{3.4cm} p{4.2cm}}
+\caption{Costos estimados de desarrollo inicial (6 meses) y mantenimiento anual.}\label{tab:costos}\\
+\toprule
+\textbf{Concepto} & \textbf{Mensual (MXN)} & \textbf{Subtotal (MXN)} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Concepto} & \textbf{Mensual (MXN)} & \textbf{Subtotal (MXN)} \\
+\midrule
+\endhead
+\multicolumn{3}{l}{\textbf{Desarrollo inicial (6 meses)}} \\
+Desarrollador Flutter semi-senior (1 persona) & 45\,000 & 270\,000 \\
+Diseñador UX/UI (4 meses) & 32\,000 & 128\,000 \\
+QA (3 meses) & 28\,000 & 84\,000 \\
+Project Manager (medio tiempo, 6 meses) & 25\,000 & 150\,000 \\
+Asesoría clínica (revisión de reglas y mensajes) & --- & 50\,000 \\
+Asesoría legal (aviso de privacidad, LFPDPPP) & --- & 30\,000 \\
+Cuentas de desarrollador (Google Play + App Store) & --- & 2\,500 \\
+Infraestructura inicial (respaldo y F10, 6 meses) & 5\,000 & 30\,000 \\
+\textbf{Total desarrollo inicial} & & \textbf{\textasciitilde{} 744\,500} \\
+\midrule
+\multicolumn{3}{l}{\textbf{Mantenimiento anual}} \\
+Desarrollador medio tiempo & 25\,000 & 300\,000 \\
+Infraestructura (respaldo, IA, monitoreo) & 8\,000 & 96\,000 \\
+Soporte y atención a usuarios & 12\,000 & 144\,000 \\
+Renovación App Store & --- & 2\,000 \\
+Actualización legal y revisión clínica anual & --- & 25\,000 \\
+\textbf{Total mantenimiento anual} & & \textbf{\textasciitilde{} 567\,000} \\
+\bottomrule
+\end{longtable}
+
+El modelo de negocio B2B2C descrito en el Reporte de investigación (\S7.1) absorbe estos costos a través de licencias a empresas, aseguradoras o clínicas; el usuario final no paga por la aplicación.
+
+% ============================================================
+% 7. CONCLUSIONES
+% ============================================================
+\section{Conclusiones}
+
+Durante el semestre pasamos de una propuesta amplia (\textit{Lo prevenible: orientación cardiovascular}) a una aplicación acotada, con fundamento clínico y con un alcance realista para seis meses de desarrollo (Heally). La investigación del segundo parcial nos permitió entender que el principal problema no es la falta de tratamientos, sino la \textbf{detección tardía}: cerca del 30~\% de los adultos con diabetes y el 65.5~\% con hipertensión no saben que la tienen (Rojas-Martínez et al., 2023; Campos-Nonato et al., 2023a). El trabajo final nos obligó a convertir esa definición en un plan técnico: reglas, pantallas, estado, API, dispositivos, seguridad, inteligencia artificial, arquitectura, equipo y costos.
+
+Tres decisiones ordenaron el resultado. Primero, \textbf{todo cálculo se apoya en una norma oficial mexicana o un instrumento validado}, lo que nos liberó de inventar índices y nos permitió explicar al usuario de dónde sale cada resultado. Segundo, \textbf{la IA explica, no decide}: cambiar su papel de calculadora a traductora de resultados eliminó un riesgo importante y simplificó la arquitectura. Tercero, los \textbf{datos sensibles se guardan solo en el teléfono y cifrados}; la aplicación funciona sin servidor y solo sube información a la nube si el usuario elige respaldo, lo que reduce la superficie de riesgo y los costos de operación.
+
+Quedan tres pendientes claros para una siguiente etapa. (1) \textbf{Validación clínica} con un médico internista o especialista en medicina preventiva de las reglas y de los mensajes; sin ese sello la aplicación no debería distribuirse a público general. (2) \textbf{Pruebas con dispositivos reales} para confirmar que los adaptadores de Health Connect y HealthKit se comportan como esperamos en teléfonos de gama media. (3) \textbf{Prueba con usuarios} del segmento objetivo, para medir si el primer cálculo de riesgo se logra en los 5~minutos que proponemos.
+
+Si Heally logra que una persona sin diagnóstico se mida a tiempo, llegue a su consulta con información ordenada y descubra la enfermedad antes de que aparezcan las complicaciones, habrá cumplido el propósito que nos llevó a elegir este problema: \textbf{que lo prevenible deje de terminar en tragedia}.
+
+% ============================================================
+% 8. REFERENCIAS
+% ============================================================
+\section*{Referencias}
+\addcontentsline{toc}{section}{Referencias}
+
+\begin{small}
+\begin{itemize}[leftmargin=1em]
+\item Cámara de Diputados del H. Congreso de la Unión. (2025). \textit{Ley Federal de Protección de Datos Personales en Posesión de los Particulares}. Diario Oficial de la Federación, 20 de marzo de 2025.
+\item Campos-Nonato, I., et al. (2023a). Prevalencia, tratamiento y control de la hipertensión arterial en adultos mexicanos: resultados de la Ensanut~2022. \textit{Salud Pública de México, 65}(supl.~1), S169--S180.
+\item Campos-Nonato, I., et al. (2023b). Prevalencia de obesidad y factores de riesgo asociados en adultos mexicanos: resultados de la Ensanut~2022. \textit{Salud Pública de México, 65}(supl.~1), S238--S247.
+\item CARP. (s.\,f.). \textit{Flutter health plugin} [Documentación]. Recuperado el 4 de noviembre de 2026, de \url{https://pub.dev/packages/health}
+\item Cheng, H.-M., y Chen, C.-H. (2022). Cuffless measurement of blood pressure: Not good enough for diagnosis and treatment of hypertension. \textit{Pulse, 10}(1--4), 52--54.
+\item Instituto Nacional de Estadística y Geografía. (2025). \textit{Estadísticas de defunciones registradas (EDR) 2024} [Comunicado de prensa núm.~142/25].
+\item Instituto Nacional de Estadística y Geografía. (2026). \textit{Encuesta Nacional sobre Disponibilidad y Uso de Tecnologías de la Información en los Hogares (ENDUTIH) 2025}.
+\item Lindström, J., y Tuomilehto, J. (2003). The diabetes risk score: A practical tool to predict type~2 diabetes risk. \textit{Diabetes Care, 26}(3), 725--731.
+\item Organización Mundial de la Salud. (s.\,f.). \textit{Obesidad y sobrepeso} [Nota descriptiva]. Recuperado el 4 de noviembre de 2026.
+\item Rojas-Martínez, R., et al. (2023). Tamizaje, prevalencia, diagnóstico previo, tratamiento y control de hipertensión, hipercolesterolemia y diabetes en adultos mexicanos. Ensanut~2022. \textit{Salud Pública de México, 65}(6), 685--696.
+\item Secretaría de Salud. (2010a). \textit{Norma Oficial Mexicana NOM-015-SSA2-2010, para la prevención, tratamiento y control de la diabetes mellitus}. Diario Oficial de la Federación.
+\item Secretaría de Salud. (2010b). \textit{Norma Oficial Mexicana NOM-030-SSA2-2009, para la prevención, detección, diagnóstico, tratamiento y control de la hipertensión arterial sistémica}. Diario Oficial de la Federación, 31 de mayo de 2010.
+\item Secretaría de Salud. (2012a). \textit{Norma Oficial Mexicana NOM-004-SSA3-2012, del expediente clínico}. Diario Oficial de la Federación.
+\item Secretaría de Salud. (2025). \textit{Programa Sectorial de Salud 2025--2030}. Diario Oficial de la Federación, 4 de septiembre de 2025.
+\item StatCounter. (2026). \textit{Mobile operating system market share Mexico}. Recuperado el 4 de noviembre de 2026.
+\item Varela-Vega, Y., Roy-García, I.~A., Pérez-Rodríguez, M., y Velázquez-López, L. (2023). Certeza diagnóstica del instrumento FINDRISC para identificar resistencia a la insulina en adultos. \textit{Revista Médica del Instituto Mexicano del Seguro Social, 61}(1), 33--41.
+\end{itemize}
+\end{small}
+
+% ============================================================
+% ANEXOS
+% ============================================================
+\section*{Anexos}
+\addcontentsline{toc}{section}{Anexos}
+
+\textbf{Anexo A. Maqueta interactiva navegable.} Archivo \texttt{heally-maqueta.html} publicado en el repositorio del equipo y accesible desde GitHub Pages. Un solo archivo HTML sin dependencias externas (fuentes del sistema), que recorre las 14 pantallas a tamaño real (393$\times$852~px), con cálculos FINDRISC, NOM-030, NOM-015 e IMC funcionando con datos de ejemplo, panel lateral de documentación por pantalla, y tres flujos de demostración (\textit{Primer uso}, \textit{Medir presión}, \textit{Ir al médico}).
+
+\textbf{Anexo B. Reporte de investigación del segundo parcial.} Archivo \texttt{Reporte\_investigacion\_Heally.pdf} con la definición del problema, los usuarios, la delimitación del alcance y la descripción detallada de las diez funcionalidades (F1--F10) con su propósito, información requerida, procesamiento y reglas, resultados esperados y justificación clínica.
+
+\textbf{Anexo C. Presentación.} Archivo \texttt{Heally.pdf} con las láminas visuales del proyecto para su exposición ante el grupo (12~láminas).
+
+\end{document}

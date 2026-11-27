@@ -1,0 +1,25 @@
+# Archivos de contexto / trabajo local
+CLAUDE.md
+referencias/
+documento de entrega.pdf
+
+# Archivos sueltos en la raíz (se mueven a trabajo_final/)
+/heally-maqueta.html
+/trabajo_final.pdf
+/trabajo_final.tex
+/Heally.pdf
+/Reporte_investigacion_Heally.pdf
+/assets/
+
+# LaTeX aux
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+
+# Sistema
+.DS_Store
+Thumbs.db
